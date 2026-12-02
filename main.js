@@ -35041,23 +35041,35 @@ let CanvasObserver = (() => {
             const rectangle = right !== left && bottom !== top
                 ? new pixi_js_1.Rectangle(left, top, right - left, bottom - top)
                 : new pixi_js_1.Rectangle(0, 0, this.engine.app.view.width, this.engine.app.view.height);
-            const originalCanvas = await this.engine.app.renderer.extract.image(this.engine.app.stage, undefined, undefined, rectangle);
-            const scaledCanvas = document.createElement('canvas');
-            scaledCanvas.width = Math.trunc(originalCanvas.width * scaleX);
-            scaledCanvas.height = Math.trunc(originalCanvas.height * scaleY);
-            const scaledCanvasCtx = scaledCanvas.getContext('2d');
-            (0, errors_1.assert)(scaledCanvasCtx !== null);
-            scaledCanvasCtx.scale(scaleX, scaleY);
-            scaledCanvasCtx.drawImage(originalCanvas, 0, 0);
-            const imageData = scaledCanvasCtx.getImageData(0, 0, scaledCanvas.width, scaledCanvas.height);
-            const pixels = imageData.data;
+            const renderer = this.engine.app.renderer;
+            let pixels;
+            let width;
+            let height;
+            if (scaleX === 1 && scaleY === 1) {
+                pixels = renderer.extract.pixels(this.engine.app.stage, rectangle);
+                width = Math.round(rectangle.width * renderer.resolution);
+                height = Math.round(rectangle.height * renderer.resolution);
+            }
+            else {
+                const originalCanvas = renderer.extract.canvas(this.engine.app.stage, rectangle);
+                const scaledCanvas = document.createElement('canvas');
+                scaledCanvas.width = Math.trunc(originalCanvas.width * scaleX);
+                scaledCanvas.height = Math.trunc(originalCanvas.height * scaleY);
+                const scaledCanvasCtx = scaledCanvas.getContext('2d');
+                (0, errors_1.assert)(scaledCanvasCtx !== null);
+                scaledCanvasCtx.scale(scaleX, scaleY);
+                scaledCanvasCtx.drawImage(originalCanvas, 0, 0);
+                pixels = scaledCanvasCtx.getImageData(0, 0, scaledCanvas.width, scaledCanvas.height).data;
+                width = scaledCanvas.width;
+                height = scaledCanvas.height;
+            }
             const imgFile = (0, img_1.buildImage)({
                 bpp: 16,
                 positionX: 0,
                 positionY: 0,
                 compressionType: 0,
-                width: Math.floor(this.engine.app.view.width * scaleX),
-                height: Math.floor(this.engine.app.view.height * scaleY),
+                width,
+                height,
                 imageLen: -1,
                 alphaLen: -1,
             }, pixels);
